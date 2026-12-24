@@ -24,3 +24,27 @@ class GraphTests(unittest.TestCase):
             report = scan(tmp)
             self.assertEqual(report["imports"]["pkg.a"], ["pkg.b"])
             self.assertEqual(report["skipped"], ["pkg/bad.py"])
+
+    def test_import_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg = Path(tmp) / "pkg"
+            pkg.mkdir()
+            (pkg / "a.py").write_text(
+                "import pkg.b as b, os, pkg.a\n"
+                "if True:\n"
+                "    from . import (\n"
+                "        b as other,\n"
+                "    )\n"
+                "import pkg.b; import pkg.b\n"
+            )
+            (pkg / "b.py").write_text("")
+            report = scan(tmp)
+            self.assertEqual(report["schema"], 3)
+            self.assertEqual(report["imports"], {"pkg.a": ["pkg.b"], "pkg.b": []})
+            self.assertEqual(
+                report["evidence"],
+                {
+                    "pkg.a": {"pkg.b": {"file": "pkg/a.py", "lines": [1, 3, 6]}},
+                    "pkg.b": {},
+                },
+            )
