@@ -93,7 +93,7 @@ On Linux with Python 3.12, a synthetic chain of 5,000 small Python files yielded
 | Warm | 2.393 | 18.3 MiB |
 | One edit | 2.748 | 18.3 MiB |
 
-The [preview workflow](https://github.com/ohi07/CodeAtlas/actions/runs/51678946879) passed on Linux, macOS and Windows. Live Ollama and Neo4j validation remains a release gate. After installing the package with its Neo4j extra, run either check against a local test service.
+The [preview workflow](https://github.com/ohi07/CodeAtlas/actions/runs/51678946879) passed on Linux, macOS and Windows. The [Live services workflow](.github/workflows/services.yml) starts isolated Neo4j and Ollama containers on GitHub runners. It runs on relevant changes in same-repository pull requests or manually from Actions. The Ollama job downloads Qwen2.5 0.5B and uses only the public shop fixture. A passing check confirms a nonempty response. Review its accuracy separately. The database job verifies the stored JSON, import edges and removal of the test data. After installing the package with its Neo4j extra, run either check against a local test service.
 
 ```sh
 python scripts/check_services.py --model MODEL_NAME
@@ -132,6 +132,20 @@ Milestones describe intended scope. Each has a verification target before releas
 | 0.7 · Local explanations | Opt-in Ollama summaries grounded in selected source spans, with preview and file references | Verify offline operation, source citations and graceful behavior without a model |
 | 1.0 · Distribution | Package CLI and dashboard, benchmark large repositories, document resource limits and migration steps | Run installation and end-to-end smoke tests on Windows, Linux and macOS |
 
+
+## Next milestones
+
+These are development targets. The package remains a development preview.
+
+| Target | Work | Acceptance check |
+| --- | --- | --- |
+| 1.1 | Live service validation | Run both container checks and review a generated citation against the shop fixture |
+| 1.2 | Java, C++, Go and Rust adapters | Resolve local imports in each language and flag ambiguous symbols in fixtures |
+| 1.3 | Interactive control flow | Select a Python function, follow each branch to its source and highlight unreachable statements |
+| 1.4 | Pull request impact reports | Generate a Markdown summary with changed symbols, affected tests and evidence paths for a sample diff |
+| 1.5 | VS Code extension | Navigate from a graph edge to the matching workspace line |
+| 1.6 | Local semantic search and repository Q&A | Retrieve relevant definitions offline and cite file locations for a fixed question set |
+| 2.0 | Desktop app and multiple repositories | Open two checkouts, trace a cross-project dependency and refresh one without losing the other |
 
 ## License
 

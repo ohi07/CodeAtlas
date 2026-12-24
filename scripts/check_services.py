@@ -36,6 +36,13 @@ def check_database(report):
                     FOREACH (m IN modules | DETACH DELETE m)
                     DELETE s""", id=snapshot,
                 ).consume()
+                remaining = session.run(
+                    """MATCH (n) WHERE (n:AtlasSnapshot AND n.id=$id)
+                       OR (n:AtlasModule AND n.snapshot=$id)
+                       RETURN count(n) AS total""", id=snapshot,
+                ).single(strict=True)
+                if remaining["total"]:
+                    raise RuntimeError("Test snapshot cleanup was incomplete")
     print("Neo4j snapshot, edges and cleanup passed")
 
 
