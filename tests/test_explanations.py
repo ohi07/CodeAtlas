@@ -46,6 +46,25 @@ class ExplanationTests(unittest.TestCase):
         self.assertNotIn("private", prompt)
         self.assertNotIn("value = 1", prompt)
 
+    @patch("http.client.HTTPConnection")
+    def test_incorrect_summary_cannot_replace_scanner_evidence(self, conn):
+        self.path.write_text("import pricing\nimport store\nimport pricing\n")
+        for name in ("pricing.py", "store.py"):
+            (self.root / name).touch()
+        response = conn.return_value.getresponse.return_value
+        response.status = 200
+        response.read.return_value = b'{"response":"There are no imports."}'
+        for status in (200, 503):
+            response.status = status
+            answer = self.cli("--explain", "sample", "--lines", "3:3", "--model", "local")
+            self.assertEqual(answer["verified_imports"], [
+                {"file": "sample.py", "line": 3, "imports": "pricing"}
+            ])
+            if status == 200:
+                self.assertIs(answer["summary_verified"], False)
+            else:
+                self.assertIn("error", answer)
+
     def test_invalid_ranges(self):
         for selection in ("", "0:1", "1", "2:1", "1:81", "4:5"):
             with self.subTest(selection=selection), self.assertRaises(ValueError):

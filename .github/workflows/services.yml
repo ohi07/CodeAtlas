@@ -1,0 +1,47 @@
+name: Live services
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/services.yml'
+      - 'codeatlas/services.py'
+      - 'scripts/check_services.py'
+      - 'examples/shop/**'
+permissions:
+  contents: read
+jobs:
+  integration:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [neo4j, ollama]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ".[neo4j]"
+      - name: Verify snapshot round trip and cleanup
+        if: matrix.service == 'neo4j'
+        run: |
+          export NEO4J_PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$NEO4J_PASSWORD"
+          docker run -d --name atlas-db -p 127.0.0.1:7687:7687 \
+            -e NEO4J_AUTH="neo4j/$NEO4J_PASSWORD" neo4j:5.26-community
+          timeout 120 bash -c 'until docker exec atlas-db cypher-shell -u neo4j -p "$NEO4J_PASSWORD" "RETURN 1" >/dev/null 2>&1; do sleep 3; done'
+          python scripts/check_services.py --neo4j
+      - name: Verify local inference on the public shop fixture
+        if: matrix.service == 'ollama'
+        run: |
+          docker run -d --name atlas-model -p 127.0.0.1:11434:11434 ollama/ollama:0.6.8
+          timeout 60 bash -c 'until docker exec atlas-model ollama list; do sleep 2; done'
+          docker exec atlas-model ollama pull qwen2.5:0.5b
+          python scripts/check_services.py --model qwen2.5:0.5b
+      - name: Remove temporary containers
+        if: always()
+        run: docker rm -fv atlas-db atlas-model 2>/dev/null || true

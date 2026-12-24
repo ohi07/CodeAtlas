@@ -36,6 +36,13 @@ def check_database(report):
                     FOREACH (m IN modules | DETACH DELETE m)
                     DELETE s""", id=snapshot,
                 ).consume()
+                remaining = session.run(
+                    """MATCH (n) WHERE (n:AtlasSnapshot AND n.id=$id)
+                       OR (n:AtlasModule AND n.snapshot=$id)
+                       RETURN count(n) AS total""", id=snapshot,
+                ).single(strict=True)
+                if remaining["total"]:
+                    raise RuntimeError("Test snapshot cleanup was incomplete")
     print("Neo4j snapshot, edges and cleanup passed")
 
 
@@ -54,6 +61,9 @@ def main():
         result = explain(context, args.model)
         if "error" in result:
             raise RuntimeError(result["error"])
+        expected = [{"file": "checkout.py", "line": 1, "imports": "pricing"}]
+        if result["verified_imports"] != expected or result["summary_verified"] is not False:
+            raise RuntimeError("Expected a source citation separate from generated prose")
         print("Ollama responded. Review this answer against checkout.py line 1.")
         print(json.dumps(result, indent=2))
     if args.neo4j:
