@@ -4,3 +4,9 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 publish = false
+
+[dependencies]
+tree-sitter = "0.25"
+tree-sitter-python = "0.25"
+tree-sitter-javascript = "0.25"
+tree-sitter-typescript = "0.23"
