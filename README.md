@@ -58,7 +58,7 @@ codeatlas examples/shop --explain checkout --lines 1:1
 codeatlas examples/shop --explain checkout --lines 1:1 --model MODEL_NAME
 ```
 
-Ranges are one-based and inclusive, with a maximum of 80 lines and 8,192 UTF-8 bytes. Omit `--lines` to keep source bodies private. Only `--model` makes a model request. Selected text appears in JSON output and may contain secrets. Review the file before sending or sharing it. The Neo4j snapshot excludes the explanation and selected text. On model failure the report keeps the evidence in `explanation.sources`. Check generated claims against that evidence.
+Ranges are one-based and inclusive, with a maximum of 80 lines and 8,192 UTF-8 bytes. Omit `--lines` to keep source bodies private. Only `--model` makes a model request. Selected text appears in JSON output and may contain secrets. Review the file before sending or sharing it. The Neo4j snapshot excludes the explanation and selected text. On model failure the report keeps the evidence in `explanation.sources`. Use `explanation.verified_imports` for resolved local dependencies. Each entry cites the file and import statement line. A range filters by the first line of each statement. Missing entries do not rule out external or dynamic imports. Generated text is labeled `summary_verified: false` because models can contradict the source.
 
 For Neo4j install `python -m pip install ".[neo4j]"`. Set NEO4J_PASSWORD in the environment and optionally NEO4J_USER. With a local server on bolt port 7687, `codeatlas examples/shop --neo4j` writes a new AtlasSnapshot and AtlasModule nodes connected by IMPORTS edges in one transaction. The snapshot ID appears in the JSON report. Each invocation creates another snapshot. Retrieve the original report using a parameterized query.
 
@@ -93,7 +93,7 @@ On Linux with Python 3.12, a synthetic chain of 5,000 small Python files yielded
 | Warm | 2.393 | 18.3 MiB |
 | One edit | 2.748 | 18.3 MiB |
 
-The [preview workflow](https://github.com/ohi07/CodeAtlas/actions/runs/51678946879) passed on Linux, macOS and Windows. The [Live services workflow](.github/workflows/services.yml) starts isolated Neo4j and Ollama containers on GitHub runners. It runs on relevant changes in same-repository pull requests or manually from Actions. The Ollama job downloads Qwen2.5 0.5B and uses only the public shop fixture. A passing check confirms a nonempty response. Review its accuracy separately. The database job verifies the stored JSON, import edges and removal of the test data. After installing the package with its Neo4j extra, run either check against a local test service.
+The [preview workflow](https://github.com/ohi07/CodeAtlas/actions/runs/51678946879) passed on Linux, macOS and Windows. The [Live services workflow](.github/workflows/services.yml) starts isolated Neo4j and Ollama containers on GitHub runners. It runs on relevant changes in same-repository pull requests or manually from Actions. The Ollama job downloads Qwen2.5 0.5B and uses only the public shop fixture. The model check requires a nonempty response and a separate scanner citation for the pricing import. Review its accuracy separately. The database job verifies the stored JSON, import edges and removal of the test data. After installing the package with its Neo4j extra, run either check against a local test service.
 
 ```sh
 python scripts/check_services.py --model MODEL_NAME

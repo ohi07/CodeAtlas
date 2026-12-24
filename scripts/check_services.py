@@ -61,6 +61,9 @@ def main():
         result = explain(context, args.model)
         if "error" in result:
             raise RuntimeError(result["error"])
+        expected = [{"file": "checkout.py", "line": 1, "imports": "pricing"}]
+        if result["verified_imports"] != expected or result["summary_verified"] is not False:
+            raise RuntimeError("Expected a source citation separate from generated prose")
         print("Ollama responded. Review this answer against checkout.py line 1.")
         print(json.dumps(result, indent=2))
     if args.neo4j:
