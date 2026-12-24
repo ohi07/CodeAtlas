@@ -5,7 +5,7 @@ import subprocess
 from .analysis import mermaid
 from .history import compare, history
 from .scan import impact, scan
-from .services import explain, persist, preview
+from .services import explain, persist, preview, source_span
 
 
 def main():
@@ -21,7 +21,13 @@ def main():
     p.add_argument("--explain", metavar="MODULE")
     p.add_argument("--model", help="Send explanation preview to local Ollama")
     p.add_argument("--mermaid", action="store_true")
+    p.add_argument("--lines", metavar="START:END",
+                   help="Include selected source in the preview and any model request")
     a = p.parse_args()
+    if a.lines is not None and not a.explain:
+        p.error("--lines requires --explain")
+    if a.explain and a.mermaid:
+        p.error("--mermaid cannot display explanations")
     if a.model and not a.explain:
         p.error("--model requires --explain")
     opts = {"ignore": a.ignore, "cache": a.cache, "package": a.package}
@@ -38,13 +44,16 @@ def main():
             report["comparison"] = compare(a.root, *a.compare, **opts)
         if a.explain:
             context = preview(report, a.explain)
-            report["explanation"] = explain(context, a.model) if a.model else context
+            if a.lines is not None:
+                context["span"] = source_span(a.root, context["file"], a.lines)
         if a.neo4j:
             try:
                 report["snapshot"] = persist(report)
             except Exception as e:
                 p.error("Local Neo4j snapshot failed: " + type(e).__name__)
-    except (OSError, ValueError, subprocess.CalledProcessError) as e:
+        if a.explain:
+            report["explanation"] = explain(context, a.model) if a.model else context
+    except (OSError, ValueError, OverflowError, subprocess.CalledProcessError) as e:
         p.error(str(e))
     print(mermaid(report["imports"]) if a.mermaid else json.dumps(report, indent=2))
 

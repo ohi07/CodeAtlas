@@ -51,7 +51,14 @@ codeatlas examples/shop --explain checkout
 
 ## Optional services
 
-`--explain MODULE` previews the module name, path, import lines and definition spans. Add `--model MODEL_NAME` to send this metadata to an already installed local Ollama model on 127.0.0.1 port 11434. Choose an offline model. No source bodies are sent. Source references accompany the response even if the model is unavailable. Check generated explanations against the cited files.
+By default, `--explain MODULE` previews only the module path, import evidence and definition spans. To include code, first inspect the exact range offline. The second command sends the same selection from a fresh scan to Ollama on 127.0.0.1 port 11434. Replace MODEL_NAME with an installed offline model.
+
+```sh
+codeatlas examples/shop --explain checkout --lines 1:1
+codeatlas examples/shop --explain checkout --lines 1:1 --model MODEL_NAME
+```
+
+Ranges are one-based and inclusive, with a maximum of 80 lines and 8,192 UTF-8 bytes. Omit `--lines` to keep source bodies private. Only `--model` makes a model request. Selected text appears in JSON output and may contain secrets. Review the file before sending or sharing it. The Neo4j snapshot excludes the explanation and selected text. On model failure the report keeps the evidence in `explanation.sources`. Check generated claims against that evidence.
 
 For Neo4j install `python -m pip install ".[neo4j]"`. Set NEO4J_PASSWORD in the environment and optionally NEO4J_USER. With a local server on bolt port 7687, `codeatlas examples/shop --neo4j` writes a new AtlasSnapshot and AtlasModule nodes connected by IMPORTS edges in one transaction. The snapshot ID appears in the JSON report. Each invocation creates another snapshot. Retrieve the original report using a parameterized query.
 
@@ -86,7 +93,14 @@ On Linux with Python 3.12, a synthetic chain of 5,000 small Python files yielded
 | Warm | 2.393 | 18.3 MiB |
 | One edit | 2.748 | 18.3 MiB |
 
-Linux CLI, HTTP and Chromium checks ran locally. The Windows and macOS workflow jobs still need to run. Ollama and Neo4j were tested using mocks only. Live service checks and cross-platform results remain release gates.
+The [preview workflow](https://github.com/ohi07/CodeAtlas/actions/runs/51678946879) passed on Linux, macOS and Windows. Live Ollama and Neo4j validation remains a release gate. After installing the package with its Neo4j extra, run either check against a local test service.
+
+```sh
+python scripts/check_services.py --model MODEL_NAME
+python scripts/check_services.py --neo4j
+```
+
+The model check sends one sample import and prints the answer for citation review. The database check writes the shop fixture, compares the stored report and edges, then removes its own snapshot and modules. Use a disposable database in case the process is interrupted.
 
 ## Development
 
