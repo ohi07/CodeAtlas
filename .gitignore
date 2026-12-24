@@ -4,3 +4,7 @@ __pycache__/
 target/
 node_modules/
 dist/
+
+build/
+*.egg-info/
+.ruff_cache/
