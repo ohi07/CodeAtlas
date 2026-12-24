@@ -1,18 +1,53 @@
 import argparse
 import json
+import subprocess
 
+from .analysis import mermaid
+from .history import compare, history
 from .scan import impact, scan
+from .services import explain, persist, preview
 
-parser = argparse.ArgumentParser(description="Map local Python imports")
-parser.add_argument("root")
-parser.add_argument("--impact", metavar="MODULE")
-args = parser.parse_args()
-try:
-    report = scan(args.root)
-except NotADirectoryError:
-    parser.error("Select a local directory")
-if args.impact:
-    if args.impact not in report["imports"]:
-        parser.error("Unknown module. Check the imports map for valid names.")
-    report["affected"] = impact(report["imports"], args.impact)
-print(json.dumps(report, indent=2))
+
+def main():
+    p = argparse.ArgumentParser(description="Map local imports and change impact")
+    p.add_argument("root")
+    p.add_argument("--ignore", action="append", default=[])
+    p.add_argument("--cache")
+    p.add_argument("--package", help="Python package name of the scan root")
+    p.add_argument("--impact")
+    p.add_argument("--history", action="store_true")
+    p.add_argument("--compare", nargs=2, metavar=("BASE", "HEAD"))
+    p.add_argument("--neo4j", action="store_true")
+    p.add_argument("--explain", metavar="MODULE")
+    p.add_argument("--model", help="Send explanation preview to local Ollama")
+    p.add_argument("--mermaid", action="store_true")
+    a = p.parse_args()
+    if a.model and not a.explain:
+        p.error("--model requires --explain")
+    opts = {"ignore": a.ignore, "cache": a.cache, "package": a.package}
+    try:
+        report = scan(a.root, **opts)
+        for m in [a.impact, a.explain]:
+            if m and m not in report["imports"]:
+                p.error("Unknown module: " + m)
+        if a.impact:
+            report["affected"] = impact(report["imports"], a.impact)
+        if a.history:
+            report["history"] = history(a.root)
+        if a.compare:
+            report["comparison"] = compare(a.root, *a.compare, **opts)
+        if a.explain:
+            context = preview(report, a.explain)
+            report["explanation"] = explain(context, a.model) if a.model else context
+        if a.neo4j:
+            try:
+                report["snapshot"] = persist(report)
+            except Exception as e:
+                p.error("Local Neo4j snapshot failed: " + type(e).__name__)
+    except (OSError, ValueError, subprocess.CalledProcessError) as e:
+        p.error(str(e))
+    print(mermaid(report["imports"]) if a.mermaid else json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()
