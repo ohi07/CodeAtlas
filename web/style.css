@@ -1,0 +1,180 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #101823;
+  color: #dfe8f5;
+  font: 14px/1.5 system-ui;
+}
+header,
+main {
+  display: flex;
+}
+header {
+  align-items: center;
+  padding: 16px 24px;
+  gap: 22px;
+  border-bottom: 1px solid #263747;
+}
+b {
+  font-size: 22px;
+  color: #70efd0;
+}
+header span {
+  flex: 1;
+  color: #9caec6;
+}
+main {
+  height: calc(100dvh - 74px);
+}
+aside {
+  padding: 20px;
+  width: clamp(200px, 21vw, 330px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+aside:last-child {
+  width: clamp(270px, 25vw, 400px);
+}
+article {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.label {
+  position: absolute;
+  z-index: 3;
+  top: 15px;
+  left: 16px;
+  background: #122032;
+  padding: 6px 12px;
+  border-radius: 20px;
+  pointer-events: none;
+}
+h1 {
+  margin: 4px 0;
+}
+h2,
+small,
+.label {
+  font-size: 12px;
+  color: #94acc7;
+}
+h2 {
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin: 22px 0 8px;
+  border-top: 1px solid #293747;
+  padding-top: 14px;
+}
+aside > h2:first-child {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+}
+button,
+a,
+select,
+input {
+  font: inherit;
+  border: 1px solid #35475a;
+  border-radius: 7px;
+  background: #192636;
+  color: inherit;
+  padding: 8px 12px;
+  text-decoration: none;
+}
+aside button,
+input,
+select {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 5px 0;
+}
+aside button {
+  background: transparent;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+input,
+select {
+  margin-bottom: 12px;
+}
+button,
+a,
+summary {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  color: #97aaba;
+}
+button:hover:not(:disabled),
+.chosen,
+a {
+  background: #153d3e;
+  color: #70efd0;
+}
+a:hover {
+  border-color: #70efd0;
+}
+.line {
+  font: 12px monospace;
+  color: #77d9c5;
+  margin-top: -6px;
+}
+pre {
+  overflow: auto;
+  padding: 8px;
+  background: #0a121b;
+}
+article .react-flow {
+  background: #0b121c;
+}
+article .react-flow__node-default {
+  width: 200px;
+  height: 54px;
+  display: grid;
+  align-items: center;
+  border-radius: 10px;
+  border: 1px solid #52718b;
+  background: #192636;
+  font: 14px monospace;
+}
+article .react-flow__node-default.selected {
+  background: #123d40;
+  color: #70efd0;
+  border-color: #70efd0;
+  box-shadow: 0 0 0 4px #60dfc522;
+}
+.react-flow__node span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 800px) {
+  header,
+  main {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 8px;
+  }
+  header span {
+    order: 3;
+    flex-basis: 100%;
+  }
+  aside,
+  aside:last-child,
+  article {
+    width: 100%;
+    flex: auto;
+  }
+  aside:first-child {
+    max-height: 225px;
+  }
+  article {
+    height: 48vh;
+  }
+}
