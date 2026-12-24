@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodeAtlas • Import explorer</title>
+<style>
+body{background:#101720;color:#e2edf8;font:16px system-ui;margin:7% auto;width:min(92%,970px)}
+header{color:#63e5c6;letter-spacing:2px;font-weight:bold}
+h1{font-size:clamp(26px,5vw,46px);margin-bottom:8px}
+p{color:#aabcd1}
+select,button,section{background:#182431;color:inherit;border:1px solid #35475a;border-radius:9px;padding:14px;max-width:100%}
+select{font:16px monospace;margin:20px 0}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+h2{font-size:15px;color:#96b4d2}
+button{display:block;font:15px monospace;margin:8px 0;overflow-wrap:anywhere;cursor:pointer}
+button:hover,button:focus{border-color:#63e5c6;color:#63e5c6}
+strong{color:#63e5c6;overflow-wrap:anywhere}
+</style>
+<header>◈ CODEATLAS</header>
+<h1>Import explorer</h1>
+<p id="summary">Scanning Python modules…</p>
+<label>Inspect module &nbsp;<select disabled></select></label>
+<main></main>
+<p id="notice"></p>
+<script>
+const picker=document.querySelector('select'), main=document.querySelector('main')
+async function start(){
+  const response=await fetch('/graph')
+  if(!response.ok) throw Error()
+  const {imports,skipped}=await response.json()
+  const names=Object.keys(imports)
+  document.querySelector('#summary').textContent=names.length+' modules · '+Object.values(imports).flat().length+' local imports'
+  document.querySelector('#notice').textContent=skipped.length?'Could not parse or read '+skipped.join(', '):'Select a connected module to follow its imports.'
+  if(!names.length){main.textContent='No Python modules found. Check CODEATLAS_ROOT.';return}
+  const reverse=new Map(names.map(n=>[n,[]]))
+  for(const n of names){
+    picker.add(new Option(n,n))
+    for(const target of imports[n]) reverse.get(target).push(n)
+  }
+  picker.disabled=false
+  function draw(){
+    main.replaceChildren()
+    const n=picker.value
+    const affected=new Set([n])
+    for(const item of affected) for(const parent of reverse.get(item)) affected.add(parent)
+    affected.delete(n)
+    for(const [label,items] of [['Imported by',reverse.get(n)],['Imports',imports[n]],['Potential impact',[...affected]]]){
+      const panel=document.createElement('section'), title=document.createElement('h2')
+      title.textContent=label+' · '+items.length
+      panel.append(title)
+      if(!items.length) panel.append('None found')
+      for(const item of items){
+        const button=document.createElement('button')
+        button.textContent=item
+        button.onclick=()=>{picker.value=item;draw();picker.focus()}
+        panel.append(button)
+      }
+      main.append(panel)
+    }
+  }
+  picker.onchange=draw
+  draw()
+}
+start().catch(()=>document.querySelector('#summary').textContent='Scan failed. Check the API log and repository path.')
+</script>
+</html>
