@@ -49,6 +49,16 @@ codeatlas examples/shop --explain checkout
 - The cache stores per-file analysis by content digest. A warm scan reads and hashes files again, parses misses and rebuilds all relationships, including deletions. Use CODEATLAS_CACHE for the server. Use a private cache per checkout. Delete it to clear stale entries and reclaim space.
 - Use a repository root with Git installed for comparison. The top-level graph describes the working tree. The comparison field uses two committed revisions, detects changed definition spans and suggests tests via shortest reverse import paths. Each test includes the revision used and symbol paths when calls or inheritance can be resolved. The first module in each path is the test. The last is a changed dependency. Deleted files can still have callers in the base revision. This analysis does not execute tests.
 
+### Pull request summaries
+
+From a Git checkout, generate a Markdown report for two local revisions.
+
+```sh
+codeatlas . --compare main HEAD --markdown > impact.md
+```
+
+Use the branch point as the first revision if main has advanced. The report lists changed files and symbols, suggested tests and the paths behind each suggestion. A base revision path can explain a deleted dependency. Review the output before sharing. This command neither runs tests nor posts comments.
+
 ## Optional services
 
 By default, `--explain MODULE` previews only the module path, import evidence and definition spans. To include code, first inspect the exact range offline. The second command sends the same selection from a fresh scan to Ollama on 127.0.0.1 port 11434. Replace MODEL_NAME with an installed offline model.
