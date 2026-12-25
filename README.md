@@ -49,6 +49,19 @@ codeatlas examples/shop --explain checkout
 - The cache stores per-file analysis by content digest. A warm scan reads and hashes files again, parses misses and rebuilds all relationships, including deletions. Use CODEATLAS_CACHE for the server. Use a private cache per checkout. Delete it to clear stale entries and reclaim space.
 - Use a repository root with Git installed for comparison. The top-level graph describes the working tree. The comparison field uses two committed revisions, detects changed definition spans and suggests tests via shortest reverse import paths. Each test includes the revision used and symbol paths when calls or inheritance can be resolved. The first module in each path is the test. The last is a changed dependency. Deleted files can still have callers in the base revision. This analysis does not execute tests.
 
+### Java, C++, Go and Rust dependency maps
+
+These file-level adapters work with the standard library. Select the checkout root and use root-relative paths for impact queries, for example `codeatlas . --impact src/api/mod.rs`. Evidence includes the line of each matched declaration. Compare revisions with the same CLI used for Python.
+
+| Language | Resolved forms | Limits |
+| --- | --- | --- |
+| Java | Explicit class imports, static members and package wildcards using package declarations and file stems | Duplicate qualified class names are unresolved. No classpath or implicit same-package resolution |
+| C++ | Quoted includes relative to the source directory, then the checkout root | No macro expansion, conditional evaluation, compiler paths or angle bracket includes |
+| Go | Single, grouped and aliased imports under the root go.mod module path | Edges point to non-test package files. No build tags, replacements or nested module handling |
+| Rust | External mod declarations, including pub mod, with name.rs and name/mod.rs layouts | Ambiguous layouts are unresolved. No use, path attributes or macro expansion |
+
+These adapters match conventional declarations starting on their own lines. Complex strings and multiline declarations can produce incorrect or missing edges. Symbol-level call graphs and control flow analysis for these four languages remain future work.
+
 ### Pull request summaries
 
 From a Git checkout, generate a Markdown report for two local revisions.

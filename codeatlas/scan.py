@@ -12,7 +12,10 @@ from tempfile import NamedTemporaryFile
 from .analysis import cycles, paths
 from .languages import javascript, python
 
-EXTS = (".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs")
+from .native import EXTENSIONS, NativeIndex, parse_native
+
+JS = (".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs")
+EXTS = JS + EXTENSIONS
 IGNORE = {".venv", "venv", "node_modules", "__pycache__", "target", "build", "dist"}
 
 
@@ -29,7 +32,10 @@ def parse(path, cache):
             return json.loads(entry.read_text())
         except (OSError, ValueError):
             pass
-    facts = python(data) if path.suffix == ".py" else javascript(data, path.suffix)
+    if path.suffix in EXTENSIONS:
+        facts = parse_native(data, path.suffix)
+    else:
+        facts = python(data) if path.suffix == ".py" else javascript(data, path.suffix)
     if cache:
         with NamedTemporaryFile("w", dir=cache, delete=False) as f:
             json.dump(facts, f)
@@ -57,12 +63,12 @@ def resolve(file, source, member, modules):
     base = posixpath.normpath(posixpath.join(posixpath.dirname(file), source))
     choices = (
         [base]
-        + [base + suffix for suffix in EXTS]
-        + [base + "/index" + suffix for suffix in EXTS]
+        + [base + suffix for suffix in JS]
+        + [base + "/index" + suffix for suffix in JS]
     )
     if base.endswith(".js"):
         choices.extend([base[:-3] + ".ts", base[:-3] + ".tsx"])
-    return [x for x in choices if x in modules and x.endswith(EXTS)][
+    return [x for x in choices if x in modules and x.endswith(JS)][
         :1
     ], "missing local module"
 
@@ -131,6 +137,7 @@ def scan(root, *, ignore=(), cache=None, package=None):
             files[key] = file
             if path.suffix == ".py":
                 modules.roots.add(key.split(".")[0])
+    native = NativeIndex(root, modules)
     graph, evidence, unresolved, links = {}, {}, [], []
     symbols = {k: f["symbols"] for k, f in modules.items()}
     index = {k: defaultdict(list) for k in modules}
@@ -145,7 +152,10 @@ def scan(root, *, ignore=(), cache=None, package=None):
         edges = defaultdict(set)
         aliases = defaultdict(set)
         for source, member, alias, line in facts["refs"]:
-            targets, reason = resolve(file, source, member, modules)
+            if file.endswith(EXTENSIONS):
+                targets, reason = native.resolve(file, source, modules)
+            else:
+                targets, reason = resolve(file, source, member, modules)
             if (
                 targets
                 and source

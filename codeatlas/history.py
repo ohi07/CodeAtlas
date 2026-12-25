@@ -57,7 +57,7 @@ def snapshot(root, sha, **opts):
             meta, raw = entry.split(b"\t", 1)
             mode, _kind, oid = meta.split()
             name = raw.decode()
-            if mode not in (b"100644", b"100755") or not name.endswith((".py", *EXTS)):
+            if mode not in (b"100644", b"100755") or (name != "go.mod" and not name.endswith((".py", *EXTS))):
                 continue
             path = (Path(temp) / name).resolve()
             if not path.is_relative_to(Path(temp).resolve()):
