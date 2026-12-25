@@ -4,6 +4,7 @@ import subprocess
 
 from .analysis import mermaid
 from .history import compare, history
+from .markdown import impact_report
 from .scan import impact, scan
 from .services import explain, persist, preview, source_span
 
@@ -17,6 +18,7 @@ def main():
     p.add_argument("--impact")
     p.add_argument("--history", action="store_true")
     p.add_argument("--compare", nargs=2, metavar=("BASE", "HEAD"))
+    p.add_argument("--markdown", action="store_true", help="Render --compare as a PR summary")
     p.add_argument("--neo4j", action="store_true")
     p.add_argument("--explain", metavar="MODULE")
     p.add_argument("--model", help="Send explanation preview to local Ollama")
@@ -32,6 +34,11 @@ def main():
         p.error("--model requires --explain")
     opts = {"ignore": a.ignore, "cache": a.cache, "package": a.package}
     try:
+        if a.markdown:
+            if not a.compare or any((a.explain, a.mermaid, a.neo4j, a.history, a.impact)):
+                p.error("--markdown requires --compare BASE HEAD and no other report modes")
+            print(impact_report(compare(a.root, *a.compare, **opts)))
+            return
         report = scan(a.root, **opts)
         for m in [a.impact, a.explain]:
             if m and m not in report["imports"]:
